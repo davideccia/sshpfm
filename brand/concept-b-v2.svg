@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>sshpfm concept B — thread the ring</title>
+  <g fill="none" stroke="#000" stroke-width="30">
+    <path d="M180.5 96.6 A70 70 0 0 0 55.5 96.6"/>
+    <path d="M55.5 159.4 A70 70 0 0 0 180.5 159.4"/>
+    <path d="M36 128 H212"/>
+    <path d="M184 100 L212 128 L184 156" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="36" cy="128" r="22" fill="#000"/>
+</svg>

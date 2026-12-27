@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  body{margin:0;background:#1c1c20;color:#e8e8ec;font:14px/1.4 ui-monospace,monospace;padding:32px;}
+  h1{font-size:20px;margin:0 0 4px;} p.sub{color:#9a9aa2;margin:0 0 24px;}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+  .cell{border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;min-height:180px;}
+  .dark{background:#232329;} .light{background:#f7f7f8;}
+  .label{font-size:11px;color:#9a9aa2;} .light .label{color:#6b6b72;}
+  img{max-width:100%;}
+  .row{display:flex;gap:12px;align-items:center;}
+  .sw{width:44px;height:44px;border-radius:10px;display:inline-block;}
+  .pal{display:flex;gap:16px;align-items:center;margin-top:20px;}
+</style></head><body>
+<h1>sshpfm — logo kit</h1>
+<p class="sub">Condotto S · lime #a3e635 on #1c1c20 · ink #4d7c0f for light · masters + variants + web icons</p>
+<div class="grid">
+  <div class="cell dark"><img src="final-symbol.svg" width="150"><span class="label">symbol · primary</span></div>
+  <div class="cell light"><img src="dist/symbol/final-symbol-black.svg" width="150"><span class="label">one-colour black</span></div>
+  <div class="cell dark"><img src="final-symbol-reversed.svg" width="150"><span class="label">reversed (thinned)</span></div>
+  <div class="cell dark"><img src="dist/symbol/final-symbol-app-icon-512.png" width="150"><span class="label">app icon</span></div>
+  <div class="cell light" style="grid-column:span 2;"><img src="dist/lockup/final-horizontal-mono-4d7c0f.svg" width="420"><span class="label">horizontal lockup</span></div>
+  <div class="cell dark" style="grid-column:span 2;"><img src="dist/lockup/final-horizontal-white.svg" width="420"><span class="label">horizontal reversed</span></div>
+  <div class="cell dark"><img src="final-stacked.svg" width="150"><span class="label">stacked</span></div>
+  <div class="cell dark"><img src="wordmark.svg" width="200"><span class="label">wordmark</span></div>
+  <div class="cell dark"><div class="row"><img src="dist/symbol/favicon-16.png" width="16"><img src="dist/symbol/favicon-32.png" width="32"><img src="dist/symbol/favicon-48.png" width="48"></div><span class="label">favicon 16/32/48</span></div>
+</div>
+<div class="pal">
+  <span class="sw" style="background:#a3e635"></span><span>#a3e635 accent</span>
+  <span class="sw" style="background:#4d7c0f"></span><span>#4d7c0f ink</span>
+  <span class="sw" style="background:#1c1c20;border:1px solid #3a3a42"></span><span>#1c1c20 canvas</span>
+</div>
+</body></html>

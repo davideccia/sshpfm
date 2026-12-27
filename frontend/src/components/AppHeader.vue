@@ -5,6 +5,7 @@ import {
   PhPlus as Plus,
   PhTag as TagIcon,
 } from '@phosphor-icons/vue'
+import BrandLogo from './BrandLogo.vue'
 import Button from './ui/Button.vue'
 import IconButton from './ui/IconButton.vue'
 
@@ -19,9 +20,10 @@ const emit = defineEmits<{
 
 <template>
   <header class="flex shrink-0 flex-wrap items-center gap-4 px-6 py-4 shadow-neu-bar-edge">
-    <!-- Set in the dot-matrix "Dited" face so it reads as the wordmark
-         without shipping it as an image. -->
-    <h1 class="m-0 font-display text-4xl leading-none tracking-tight text-accent-ink select-none">sshpfm</h1>
+    <!-- The horizontal lockup, inline SVG in currentColor (BrandLogo). -->
+    <h1 class="m-0 text-accent-ink select-none">
+      <BrandLogo class="h-12"/>
+    </h1>
 
     <label class="relative min-w-[200px] flex-1">
       <span class="sr-only">Search connections</span>

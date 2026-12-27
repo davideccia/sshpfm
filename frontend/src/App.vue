@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import {ref, computed, watch, onMounted} from 'vue'
 import {PhWarningCircle as WarningCircle} from '@phosphor-icons/vue'
+import BrandLogo from './components/BrandLogo.vue'
 import ConnectionBoard from './components/ConnectionBoard.vue'
 import ConnectionPanel from './components/ConnectionPanel.vue'
 import SettingsPanel from './components/SettingsPanel.vue'
@@ -88,9 +89,11 @@ onMounted(async () => {
          before either exists: startup failure. -->
     <header
       v-if="startupError"
-      class="flex h-14 shrink-0 items-center bg-canvas px-4"
+      class="flex h-16 shrink-0 items-center bg-canvas px-4"
     >
-      <h1 class="m-0 font-display text-lg tracking-wide text-ink select-none">sshpfm</h1>
+      <h1 class="m-0 text-ink select-none">
+        <BrandLogo class="h-11"/>
+      </h1>
     </header>
 
     <p

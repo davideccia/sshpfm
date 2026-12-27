@@ -35,7 +35,7 @@ TypeScript is held on 6.x (`~6.0.3`): `vue-tsc` 3.4 loads `typescript/lib/tsc`, 
 
 `update:build-assets` overwrites the generated files: after running it, restore the keys added by hand to the macOS plists (`CFBundleDisplayName`, `LSApplicationCategoryType`, `NSSupportsAutomaticGraphicsSwitching`).
 
-`tools/appicon` renders the icon onto Apple's macOS grid (an 824×824 rounded square inside a 1024×1024 transparent canvas); run it through `make appicon` after changing the brand mark.
+`brand/` holds the logo kit (masters, `dist/` variants and web icons, `GUIDELINES.md`, presentation and archives); nothing in the build reads it except `make appicon`, which takes `brand/logo-icon.png` (rendered from `brand/logo-icon.svg`). `tools/appicon` renders the icon onto Apple's macOS grid (an 824×824 rounded square inside a 1024×1024 transparent canvas); run it through `make appicon` after changing the brand mark.
 
 The macOS bundle is ad-hoc signed, not notarized: it runs locally with a stable identity, but a copy moved to another Mac needs right-click → Open or a Developer ID signature.
 
@@ -76,7 +76,7 @@ Frontend (`frontend/src`): `App.vue` renders `VaultGate` until `useVault` report
 
 Tailwind CSS v4 (via `@tailwindcss/vite`), utility classes in the template. Do not add component `<style>` blocks, CSS modules, or a UI library — there are none in the codebase, and a second styling system would fork the palette.
 
-The design tokens live in one `@theme` block in `frontend/src/style.css` and generate the utilities the components use: the `bg-canvas`/`bg-hover` surfaces, text (`text-ink`, `text-ink-muted`, `text-ink-faint`), the purple accent, `danger`, and the per-state tunnel colours. Reach for a token before a raw Tailwind palette class (`bg-neutral-900`) or an arbitrary value — the exceptions are one-off geometry like `w-[300px]`.
+The design tokens live in one `@theme` block in `frontend/src/style.css` and generate the utilities the components use: the `bg-canvas`/`bg-hover` surfaces, text (`text-ink`, `text-ink-muted`, `text-ink-faint`), the lime accent, `danger`, and the per-state tunnel colours. Reach for a token before a raw Tailwind palette class (`bg-neutral-900`) or an arbitrary value — the exceptions are one-off geometry like `w-[300px]`.
 
 **The UI is neumorphic (dark neumorphism).** Elevation comes entirely from a dual box-shadow — a dark shadow and a light highlight, faking a light source — on an element filled with the _same_ background as its parent, not from the old border+lighter-surface-swap approach. That is why `border-line`/`border-line-strong`/`bg-surface`/`bg-raised` no longer exist as tokens: a bordered, differently-shaded panel reads as flat, not embossed. Live shadow tokens, all in `style.css`:
 
@@ -89,8 +89,8 @@ The design tokens live in one `@theme` block in `frontend/src/style.css` and gen
 Four rules the tokens encode, all load-bearing:
 
 - **Dark only.** `style.css` declares `color-scheme: dark` unconditionally, there is no light palette and no `dark:` variant anywhere. That is also why `main.go` pins the native chrome to dark (`NSAppearanceNameDarkAqua`, `application.Dark`) and sets the window background to `--color-canvas`, and why the neumorphic shadow pair uses tinted-black/tinted-white rather than the light-grey base a typical neumorphism reference palette assumes.
-- **Accent contrast.** `accent` is the brand hue and never sits behind text (3.96:1). Filled buttons use `accent-strong`, purple text uses `accent-ink`. `danger` splits the same way.
-- **One accent.** Purple only, except the semantic `state-*` colours for tunnel status and user-chosen Tag colours, which appear only as a swatch dot (`TagChip`), never behind text. The suggested Tag swatches are data in `src/lib/tags.ts`, not tokens.
+- **Accent contrast.** `accent` is the lime brand hue (`#a3e635`). Lime is a light accent, so text on a lime fill is `text-canvas`, never white (1.5:1): filled buttons rest on `accent-strong` with `text-canvas` and brighten to `accent` on hover, lime text uses `accent-ink`. `danger` is a dark fill and keeps white text.
+- **One accent.** Lime only, except the semantic `state-*` colours for tunnel status and user-chosen Tag colours, which appear only as a swatch dot (`TagChip`), never behind text. The suggested Tag swatches are data in `src/lib/tags.ts`, not tokens.
 - **Shape consistency.** Panels/dialogs use `rounded-2xl`, buttons/inputs use `rounded-xl`, inline data chips use `rounded-lg` — pick the radius by element category, not per component.
 
-Icons come from `@phosphor-icons/vue`. The font is Lilex (a monospace face, used for both `--font-sans` and `--font-mono`, so all UI text is one family), self-hosted through `@fontsource-variable/lilex`. The one exception is Dited (`--font-display`), reserved for the "sshpfm" wordmark and self-hosted from `src/assets/fonts/`. The app must render with no network.
+Icons come from `@phosphor-icons/vue`. The font is Lilex (a monospace face, used for both `--font-sans` and `--font-mono`, so all UI text is one family), self-hosted through `@fontsource-variable/lilex`. There is no display face: the logo (symbol and monoline wordmark) is inline SVG in `currentColor` in `components/BrandLogo.vue`, copied from the masters in `brand/` — never retype the wordmark in a font. The app must render with no network.

@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="brand/logo-text.png" alt="sshpfm" width="360">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/final-horizontal.svg">
+    <img src="brand/dist/lockup/final-horizontal-mono-4d7c0f.svg" alt="sshpfm" width="360">
+  </picture>
 </p>
 
 <p align="center">
@@ -102,7 +105,7 @@ sshpfm/
 | macOS bundle metadata | `build/darwin/Info.plist`, `Info.dev.plist` |
 | Windows metadata / installer | `build/windows/` (`info.json`, `nsis/`) |
 | Linux packaging | `build/linux/` (`nfpm/`, `desktop`) |
-| App icon | `build/appicon.png` (regenerate with `make appicon` from `brand/logo-icon.png`) |
+| App icon | `build/appicon.png` (regenerate with `make appicon` from `brand/logo-icon.png`; logo kit and guidelines in [`brand/`](brand/README.md)) |
 | SQLite database | `<user config dir>/sshpfm/sshpfm.db` |
 
 ## Tech stack
