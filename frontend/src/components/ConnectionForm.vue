@@ -29,7 +29,11 @@ type FormState = Omit<ConnectionDraft, 'sshPort' | 'remoteBindPort' | 'localPort
 
 const props = defineProps<{
   initial?: store.Connection | null
+  // A new connection's starting Tags: those of the group it was created
+  // from. Ignored when editing, where `initial` carries its own.
+  initialTags?: TagRef[]
   submitLabel: string
+  isSaving?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -37,7 +41,7 @@ const emit = defineEmits<{
   cancel: []
 }>()
 
-function stateFrom(initial?: store.Connection | null): FormState {
+function stateFrom(initial?: store.Connection | null, initialTags: TagRef[] = []): FormState {
   return {
     label: initial?.label ?? '',
     host: initial?.host ?? '',
@@ -51,13 +55,15 @@ function stateFrom(initial?: store.Connection | null): FormState {
     // to seed it with, and an empty field is what "keep it" looks like.
     password: '',
     clearPassword: false,
-    tags: (initial?.tags ?? []).map(t => ({id: t.id, label: t.label, color: t.color})),
+    tags: initial
+      ? (initial.tags ?? []).map(t => ({id: t.id, label: t.label, color: t.color}))
+      : initialTags.map(t => ({...t})),
   }
 }
 
 const {tags: availableTags} = useTags()
 
-const form = reactive<FormState>(stateFrom(props.initial))
+const form = reactive<FormState>(stateFrom(props.initial, props.initialTags))
 
 const errors = reactive<Record<string, string>>({})
 
@@ -130,11 +136,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <form class="flex max-w-[460px] flex-col gap-4" @submit.prevent="handleSubmit">
-    <h2 class="text-xl font-semibold text-ink">
-      {{ initial ? `Edit ${initial.label}` : 'New connection' }}
-    </h2>
-
+  <form class="flex flex-col gap-4" @submit.prevent="handleSubmit">
     <TextField
       label="Label"
       v-model="form.label"
@@ -219,7 +221,7 @@ function handleSubmit() {
 
     <div class="mt-2 flex justify-end gap-2">
       <Button variant="secondary" type="button" @click="emit('cancel')">Cancel</Button>
-      <Button variant="primary" type="submit">{{ submitLabel }}</Button>
+      <Button variant="primary" type="submit" :disabled="isSaving">{{ submitLabel }}</Button>
     </div>
   </form>
 </template>

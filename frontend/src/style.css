@@ -73,14 +73,12 @@
   --shadow-neu-in-sm: inset 2px 2px 4px var(--color-neu-shadow-dark), inset -2px -2px 4px var(--color-neu-shadow-light);
 
   /*
-   * Panel groove, for separating a same-colour region (the sidebar) from
-   * its neighbours without a hard border line. Fades in from three edges
-   * (top, bottom, right) rather than surrounding the whole element — the
-   * left edge is the window boundary and needs no separation.
+   * Bar groove, for separating a same-colour band (the top bar, the
+   * drawer's header) from the content below it without a hard border
+   * line. Only the bottom edge: the band's other sides are window or panel
+   * boundaries.
    */
-  --shadow-neu-panel-edge: inset 0 10px 14px -12px var(--color-neu-edge-light),
-    inset 0 -10px 14px -12px var(--color-neu-edge-light),
-    inset -10px 0 14px -12px var(--color-neu-edge-light);
+  --shadow-neu-bar-edge: inset 0 -10px 14px -12px var(--color-neu-edge-light);
 
   /* Tunnel state indicators. Semantic, so exempt from the one-accent rule. */
   --color-state-stopped: #737373; /* neutral-500 */

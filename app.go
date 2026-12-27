@@ -204,7 +204,7 @@ func (a *App) ListTags() ([]store.Tag, error) {
 	return a.store.ListTags(a.ctx)
 }
 
-// CreateTag adds a Tag from the Tags view, before any Connection uses it.
+// CreateTag adds a Tag from the board's Tag editor, before any Connection uses it.
 func (a *App) CreateTag(t store.Tag) (int64, error) {
 	if err := a.unlocked(); err != nil {
 		return 0, err

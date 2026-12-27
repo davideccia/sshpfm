@@ -16,8 +16,8 @@ function scrollToBottom() {
   if (viewport.value) viewport.value.scrollTop = viewport.value.scrollHeight
 }
 
-// Backfills history on open/switch — the live event stream alone would
-// miss lines logged before this panel existed.
+// Backfills history when the card's log opens — the live event stream
+// alone would miss lines logged before this panel existed.
 watch(
   () => props.connectionId,
   async id => {
@@ -44,7 +44,7 @@ function levelClass(level: string) {
   <div
     v-if="lines.length > 0"
     ref="viewport"
-    class="h-[420px] overflow-y-auto rounded-2xl bg-canvas p-4 font-mono text-xs shadow-neu-in"
+    class="h-[200px] overflow-y-auto rounded-xl bg-canvas p-3 font-mono text-xs shadow-neu-in"
   >
     <div v-for="entry in lines" :key="entry.seq" class="whitespace-pre-wrap" :class="levelClass(entry.line.level)">
       <span class="text-ink-faint">{{ entry.line.time.slice(11, 19) }}</span> {{ entry.line.message }}
@@ -53,9 +53,9 @@ function levelClass(level: string) {
 
   <div
     v-else
-    class="flex h-[420px] flex-col items-center justify-center gap-3 rounded-2xl bg-canvas text-ink-faint shadow-neu-in"
+    class="flex h-[200px] flex-col items-center justify-center gap-2 rounded-xl bg-canvas text-ink-faint shadow-neu-in"
   >
-    <TerminalWindow :size="40" weight="light"/>
-    <p class="m-0 text-sm">{{ isUp ? 'No log activity yet.' : 'Connect to see logs here.' }}</p>
+    <TerminalWindow :size="28" weight="light"/>
+    <p class="m-0 text-xs">{{ isUp ? 'No log activity yet.' : 'Connect to see logs here.' }}</p>
   </div>
 </template>

@@ -55,8 +55,8 @@ Go side:
 A Tag (`id`, `label`, `color`) is attached to Connections many-to-many through `connection_tags`; both foreign keys cascade, so deleting a Tag only unlinks it and deleting a Connection never deletes a Tag. Labels are unique case-insensitively (`COLLATE NOCASE`, at most 24 characters), colours are free `#rrggbb`. The domain vocabulary lives in `CONTEXT.md`.
 
 - **A Connection's Tags are always replaced, never merged.** `Tags` is read-only; on Create/Update the store sets the full set from `TagIDs` plus `NewTags`, in the same transaction as the profile. `NewTags` are matched by label and created only if missing, which is what lets the form hold a typed Tag until Save, so cancelling leaves nothing behind. Import uses the same path to match exported Tags by label.
-- **Assigning Tags is a Connection edit**, so it is refused while the tunnel is up. Adding, renaming, recolouring and deleting a Tag (`CreateTag`/`UpdateTag`/`DeleteTag`, from the Tags view, `TagsView`) are not, since no tunnel depends on them.
-- The sidebar's Tag filter is AND, in memory only, and selection for bulk delete is limited to visible rows.
+- **Assigning Tags is a Connection edit**, so it is refused while the tunnel is up. Adding, renaming, recolouring and deleting a Tag (`CreateTag`/`UpdateTag`/`DeleteTag`, from the board's `TagEditor` and group headers) are not, since no tunnel depends on them.
+- **The board groups Connections by their exact Tag set** (`lib/groups.ts`), so each Connection appears once: single-Tag groups in label order, then combinations by size and label, then "Untagged" (only when non-empty). Every Tag always has its single group, even empty, because its header is the only place the Tag is renamed, recoloured or deleted; combination headers show chips only. Each group ends with a "New connection" card that opens the form with that group's Tags prefilled. The search (label, host, username, Tag label) is in memory and hides groups left with no match.
 
 ### Password storage
 
@@ -70,7 +70,7 @@ Three rules hold this together:
 
 `app.go` records a startup failure in `initErr` instead of returning it from `ServiceStartup` (which would abort `Run` before the window opens), so the window still opens and every binding fails with a readable message (`ready()`). Bindings that touch connection data use `unlocked()`, which adds the vault check on top. It also refuses edits to a connection whose tunnel is up, and refuses to open a browser at a tunnel that is down.
 
-Frontend (`frontend/src`): `App.vue` holds the sidebar/detail layout and view mode, and renders `VaultGate` instead of them until `useVault` reports `unlocked`. `composables/` wrap the generated bindings (`useConnections`, `useTags`, `useTunnels` and `useTunnelLogs` — which subscribe to `tunnel:status` and `tunnel:log` through `Events.On` from `@wailsio/runtime`, whose callback receives the event and reads the payload from `.data` — and `useVault`), `components/ui/` holds the primitives. No direct filesystem/network/SSH access from the frontend.
+Frontend (`frontend/src`): `App.vue` renders `VaultGate` until `useVault` reports `unlocked`, then `ConnectionBoard` (top bar with search, a `TagGroup` per group, a `ConnectionCard` per Connection with its start/stop, browser, log and host-key prompt) and, when open, the right-hand `Drawer` holding either `ConnectionPanel` (create, edit, delete) or `SettingsPanel`. App owns what the drawer shows; overlays share keyboard handling through `useModalFocus`, whose stack lets a `Dialog` (z-50) open over the `Drawer` (z-40) without one Escape closing both. `composables/` wrap the generated bindings (`useConnections`, `useTags`, `useTunnels` and `useTunnelLogs` — which subscribe to `tunnel:status` and `tunnel:log` through `Events.On` from `@wailsio/runtime`, whose callback receives the event and reads the payload from `.data` — and `useVault`), `components/ui/` holds the primitives. No direct filesystem/network/SSH access from the frontend.
 
 ### Styling
 
@@ -81,8 +81,8 @@ The design tokens live in one `@theme` block in `frontend/src/style.css` and gen
 **The UI is neumorphic (dark neumorphism).** Elevation comes entirely from a dual box-shadow — a dark shadow and a light highlight, faking a light source — on an element filled with the _same_ background as its parent, not from the old border+lighter-surface-swap approach. That is why `border-line`/`border-line-strong`/`bg-surface`/`bg-raised` no longer exist as tokens: a bordered, differently-shaded panel reads as flat, not embossed. Live shadow tokens, all in `style.css`:
 
 - `shadow-neu-out` / `shadow-neu-out-sm` — convex, resting state (buttons, dialogs, cards).
-- `shadow-neu-in` / `shadow-neu-in-sm` — concave, for recessed elements (inputs, pressed buttons, the selected sidebar row, inline data chips).
-- `shadow-neu-panel-edge` — a one-sided groove (top/bottom/right) that separates a same-colour region, such as the sidebar, from its neighbours without a hard line.
+- `shadow-neu-in` / `shadow-neu-in-sm` — concave, for recessed elements (inputs, pressed buttons, the "New connection" card, inline data chips).
+- `shadow-neu-bar-edge` — a bottom-only groove that separates a same-colour band (the top bar, the drawer header) from the content below without a hard line.
 
 `--color-canvas` sits at `#1c1c20` rather than near-black on purpose: both the black shadow and the white highlight need visible headroom to blend into, which a background already close to pure black does not give them. A border survives only as a semantic signal, never a structural one — e.g. `border-danger` on a validation or alert message.
 

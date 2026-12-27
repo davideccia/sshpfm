@@ -15,7 +15,7 @@ import (
 var ErrTagNotFound = errors.New("tag not found")
 
 // MaxTagLabel is the longest Tag label, in characters. It keeps a chip
-// short enough to sit beside others in the 300px sidebar.
+// short enough to sit beside others in a combination group's header.
 const MaxTagLabel = 24
 
 // Tag is a named, coloured label attached to Connections.

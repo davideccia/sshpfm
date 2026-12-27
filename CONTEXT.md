@@ -16,6 +16,10 @@ _Avoid_: Connection (when meaning the running thing), session
 A named, coloured label that the user attaches to Connections to organise them. A Connection can carry many Tags, and a Tag can exist with no Connection.
 _Avoid_: Category, group, label (for the entity itself)
 
-**Tag filter**:
-The set of Tags selected in the sidebar. Only Connections carrying every selected Tag are visible.
-_Avoid_: Search, group
+**Group**:
+A section of the board holding the Connections whose Tag set is exactly the same: one Tag (a single group, which exists for every Tag), several (a combination), or none (Untagged). A Connection is in exactly one Group. Derived, never persisted.
+_Avoid_: Category, folder, Tag (for the section itself)
+
+**Search**:
+The text typed in the top bar. It narrows every Group to the Connections whose label, host, username or a Tag label contains it, and hides the Groups left empty. Held in memory only.
+_Avoid_: Filter, Tag filter

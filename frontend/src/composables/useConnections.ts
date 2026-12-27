@@ -32,38 +32,25 @@ async function refresh() {
   }
 }
 
+/*
+ * The mutations hand their errors straight to the caller, which shows them
+ * beside the form. state.error is kept for refresh alone, so the board's
+ * banner does not repeat a message the drawer already shows.
+ */
 async function create(connection: ConnectionDraft): Promise<number> {
-  try {
-    const id = await CreateConnection({id: 0, hasPassword: false, tags: [], ...connection} as store.Connection)
-    state.error = ''
-    await refresh()
-    return id
-  } catch (e) {
-    state.error = String(e)
-    throw e
-  }
+  const id = await CreateConnection({id: 0, hasPassword: false, tags: [], ...connection} as store.Connection)
+  await refresh()
+  return id
 }
 
 async function update(connection: store.Connection): Promise<void> {
-  try {
-    await UpdateConnection(connection)
-    state.error = ''
-    await refresh()
-  } catch (e) {
-    state.error = String(e)
-    throw e
-  }
+  await UpdateConnection(connection)
+  await refresh()
 }
 
 async function remove(id: number): Promise<void> {
-  try {
-    await DeleteConnection(id)
-    state.error = ''
-    await refresh()
-  } catch (e) {
-    state.error = String(e)
-    throw e
-  }
+  await DeleteConnection(id)
+  await refresh()
 }
 
 export function useConnections() {

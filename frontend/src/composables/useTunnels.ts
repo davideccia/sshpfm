@@ -71,7 +71,7 @@ async function start(id: number): Promise<void> {
     await StartTunnel(id)
   } catch (e) {
     // The backend also emits an error status; keep the message here so
-    // the detail panel can show it even before the event lands.
+    // the board can show it even before the event lands.
     state.error = String(e)
   }
 }

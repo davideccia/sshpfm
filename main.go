@@ -68,15 +68,17 @@ func main() {
 		Title:  "sshpfm",
 		Width:  1024,
 		Height: 768,
-		// Below this the sidebar (300px) leaves the detail pane unusable.
-		MinWidth:         820,
+		// Two 300px card columns no longer fit below this; one column
+		// with the top bar wrapping still reads fine down to here.
+		MinWidth:         640,
 		MinHeight:        560,
 		BackgroundColour: canvas,
 		URL:              "/",
 		// The UI has no drop targets; leaving file drop off keeps a stray
 		// drag from making the webview navigate away from the app.
 		EnableFileDrop: false,
-		// Pinch/ctrl-wheel zoom would break the fixed sidebar geometry.
+		// Pinch/ctrl-wheel zoom would scale the card grid and the drawer
+		// past the minimum window size they are laid out for.
 		ZoomControlEnabled: false,
 		Mac: application.MacWindow{
 			// The frontend declares `color-scheme: dark` unconditionally, so

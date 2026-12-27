@@ -72,8 +72,8 @@ const message = computed(() => localError.value || error.value)
 <template>
   <div class="flex min-h-0 flex-1 items-center justify-center p-8">
     <div class="flex w-[min(380px,100%)] flex-col gap-4">
-      <!-- Same card treatment as the sidebar's wordmark, so the gate reads
-           as the same brand mark rather than a different logo. -->
+      <!-- Raised on a card so the wordmark reads as the brand mark on an
+           otherwise empty screen. -->
       <div class="rounded-2xl bg-canvas px-4 py-3 shadow-neu-out">
         <span
           class="block whitespace-nowrap text-center font-display text-6xl
