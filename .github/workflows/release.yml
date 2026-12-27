@@ -1,103 +1,129 @@
 name: Release
 
+# Builds the macOS, Windows and Linux packages and attaches them to the
+# release of the tag the run is on. release-on-commit.yml starts it through
+# workflow_dispatch on the tag it has just created; publishing a release by
+# hand in the UI starts it through `release`. A manual run on a branch only
+# keeps the build artifacts.
 on:
   release:
     types: [published]
   workflow_dispatch:
 
-permissions:
-  contents: write
+# Deny everything by default: each job asks for the scopes it uses.
+permissions: {}
+
+# One release build per ref at a time. Never cancel: a half-attached release
+# is worse than a queued one.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
-  GO_VERSION: "1.25"
   NODE_VERSION: "lts/*"
-  WAILS_VERSION: "v2.16.0"
 
+# Go comes from go.mod and the wails3 CLI from the version of
+# github.com/wailsapp/wails/v3 that go.mod pins, so neither can drift from
+# what the code is built against.
+#
+# The build jobs only read the repo: `npm install` runs third-party lifecycle
+# scripts, so they get no write token. The `attach` job, which runs no
+# project code, is the only one allowed to write to the release.
 jobs:
   build-macos:
-    name: macOS universal (.app + .dmg)
+    name: macOS universal (.dmg)
     runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version: ${{ env.GO_VERSION }}
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+      - name: Install wails3 CLI
+        run: go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
 
-      - name: Build universal .app
-        run: make build-mac
-
-      - name: Package .dmg
+      # `make dmg` builds and ad-hoc signs the universal .app first.
+      - name: Build and package .dmg
         run: make dmg
 
-      - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sshpfm-macos
           path: build/bin/*.dmg
-
-      - name: Attach to release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: build/bin/*.dmg
+          if-no-files-found: error
 
   build-windows:
     name: Windows amd64 (installer)
     runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version: ${{ env.GO_VERSION }}
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # choco does not put makensis on the PATH of the steps that follow.
       - name: Install NSIS
-        run: choco install nsis -y
+        run: |
+          choco install nsis -y --no-progress
+          echo 'C:\Program Files (x86)\NSIS' >> "$GITHUB_PATH"
 
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+      - name: Install wails3 CLI
+        run: go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
 
+      # Same task as `make build-windows`, called directly because the runner
+      # has no make. Leaves sshpfm.exe and sshpfm-amd64-installer.exe in build/bin.
       - name: Build installer
-        run: wails build -platform windows/amd64 -clean -nsis
+        run: wails3 task windows:package ARCH=amd64
 
-      - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sshpfm-windows
-          path: |
-            build/bin/*.exe
-
-      - name: Attach to release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: build/bin/*.exe
+          path: build/bin/*.exe
+          if-no-files-found: error
 
   build-linux:
     name: Linux amd64
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version: ${{ env.GO_VERSION }}
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -106,26 +132,47 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev build-essential pkg-config
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev build-essential pkg-config
 
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+      - name: Install wails3 CLI
+        run: go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
 
+      # Native build: the runner is linux/amd64 with gcc, so the Taskfile
+      # does not go through Docker.
       - name: Build binary
         run: make build-linux
 
       - name: Package tarball
-        run: |
-          cd build/bin
-          tar -czf sshpfm-linux-amd64.tar.gz sshpfm
+        run: tar -czf build/bin/sshpfm-linux-amd64.tar.gz -C build/bin sshpfm
 
-      - name: Upload Linux artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sshpfm-linux
           path: build/bin/sshpfm-linux-amd64.tar.gz
+          if-no-files-found: error
 
-      - name: Attach to release
-        uses: softprops/action-gh-release@v2
+  # Attaches all the packages at once, and only once every build has passed,
+  # so a release never ends up with some platforms missing. Only on a tag: a
+  # manual run on a branch has no release to attach to.
+  attach:
+    name: Attach to release
+    if: github.ref_type == 'tag'
+    needs: [build-macos, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          files: build/bin/sshpfm-linux-amd64.tar.gz
+          path: dist
+          merge-multiple: true
+
+      # --clobber keeps a rerun on the same tag from failing on assets that
+      # are already there.
+      - name: Upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" dist/* --clobber
