@@ -43,6 +43,13 @@ const count = computed(() => {
   return `${n} connection${n === 1 ? '' : 's'}`
 })
 
+const empty = computed(() => props.group.connections.length === 0)
+
+// Shared by the placeholder card and the compact header action.
+const newLabel = computed(() => props.group.tags.length
+  ? `New connection tagged ${props.group.tags.map(t => t.label).join(' and ')}`
+  : 'New connection without tags')
+
 const deleteMessage = computed(() => {
   const tag = singleTag.value
   if (!tag) return ''
@@ -83,7 +90,7 @@ async function confirmDelete() {
       @cancel="editing = false"
     />
 
-    <header v-else class="flex min-w-0 items-center gap-3">
+    <header v-else class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
       <h2 :id="headingId" class="m-0 flex min-w-0 flex-wrap items-center gap-2 text-base font-semibold text-ink">
         <template v-if="group.kind === 'single' && singleTag">
           <span class="size-3 shrink-0 rounded-full shadow-neu-out-sm" :style="{backgroundColor: singleTag.color}" aria-hidden="true"/>
@@ -108,13 +115,29 @@ async function confirmDelete() {
           <Trash :size="15"/>
         </IconButton>
       </div>
+
+      <!-- An empty group (a Tag used only in combinations) skips the card
+           grid, so its action lives in the header instead of a 132px card. -->
+      <button
+        v-if="empty"
+        type="button"
+        class="inline-flex min-h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-canvas
+               px-3 text-xs font-semibold text-ink-muted shadow-neu-out-sm transition-colors
+               duration-150 outline-none hover:text-accent-ink active:shadow-neu-in-sm
+               focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        :aria-label="newLabel"
+        @click="emit('create-connection', group.tags)"
+      >
+        <Plus :size="14" weight="bold" aria-hidden="true"/>
+        New connection
+      </button>
     </header>
 
     <p v-if="tagError" role="alert" class="m-0 text-xs text-danger">{{ tagError }}</p>
 
     <!-- items-start: a card with its log open grows on its own, without
          stretching the rest of its row. -->
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-start gap-5">
+    <div v-if="!empty" class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-start gap-5">
       <ConnectionCard
         v-for="c in group.connections"
         :key="c.id"
@@ -128,9 +151,7 @@ async function confirmDelete() {
                rounded-2xl bg-canvas p-4 text-sm font-semibold text-ink-muted shadow-neu-in
                transition-colors duration-150 outline-none hover:text-accent-ink
                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        :aria-label="group.tags.length
-          ? `New connection tagged ${group.tags.map(t => t.label).join(' and ')}`
-          : 'New connection without tags'"
+        :aria-label="newLabel"
         @click="emit('create-connection', group.tags)"
       >
         <Plus :size="20" weight="bold"/>
