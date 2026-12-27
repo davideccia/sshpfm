@@ -1,15 +1,8 @@
 import {reactive} from 'vue'
-import {ConnectionLogs} from '../../wailsjs/go/main/App'
-import {EventsOn} from '../../wailsjs/runtime/runtime'
-import type {tunnel} from '../../wailsjs/go/models'
-
-// Matches app.go's TunnelLogEvent, emitted on the "tunnel:log" event. Not a
-// bound method's parameter/return type, so Wails does not generate a class
-// for it; typed by hand against its json tags.
-interface TunnelLogEvent {
-  id: number
-  log: tunnel.LogLine
-}
+import {ConnectionLogs} from '../../bindings/sshpfm/app'
+import {Events} from '@wailsio/runtime'
+import {TunnelLog} from '../../bindings/events'
+import type * as tunnel from '../../bindings/sshpfm/internal/tunnel/models'
 
 const MAX_LINES = 300
 
@@ -40,7 +33,9 @@ function push(id: number, line: tunnel.LogLine) {
 function subscribeOnce() {
   if (subscribed) return
   subscribed = true
-  EventsOn('tunnel:log', (event: TunnelLogEvent) => {
+  // The payload is app.go's TunnelLogEvent, typed through the event's
+  // registration in main.go.
+  Events.On(TunnelLog, ({data: event}) => {
     push(event.id, event.log)
   })
 }
@@ -52,7 +47,7 @@ function subscribeOnce() {
  */
 async function load(id: number): Promise<void> {
   try {
-    state.logs[id] = (await ConnectionLogs(id)).map(line => ({seq: nextSeq++, line}))
+    state.logs[id] = ((await ConnectionLogs(id)) ?? []).map(line => ({seq: nextSeq++, line}))
   } catch {
     // Leave whatever was already streamed in; a failed backfill should not
     // blank out lines the panel already has.

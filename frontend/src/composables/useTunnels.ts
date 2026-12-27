@@ -5,9 +5,10 @@ import {
   TunnelStatuses,
   TrustHostKey,
   OpenInBrowser,
-} from '../../wailsjs/go/main/App'
-import {EventsOn} from '../../wailsjs/runtime/runtime'
-import type {tunnel} from '../../wailsjs/go/models'
+} from '../../bindings/sshpfm/app'
+import {Events} from '@wailsio/runtime'
+import {TunnelStatus} from '../../bindings/events'
+import type * as tunnel from '../../bindings/sshpfm/internal/tunnel/models'
 
 export type TunnelState = 'stopped' | 'connecting' | 'active' | 'error'
 
@@ -31,7 +32,7 @@ async function init() {
   if (subscribed) return
 
   try {
-    EventsOn('tunnel:status', (status: tunnel.Status) => {
+    Events.On(TunnelStatus, ({data: status}) => {
       state.statuses[status.id] = status
     })
     // Flagged only once the subscription is in place, so a failure here
@@ -48,7 +49,7 @@ async function refresh() {
   try {
     const all = await TunnelStatuses()
     const next: Record<number, tunnel.Status> = {}
-    for (const s of all) next[s.id] = s
+    for (const s of all ?? []) next[s.id] = s
     state.statuses = next
     state.error = ''
   } catch (e) {

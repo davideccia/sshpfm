@@ -3,7 +3,7 @@ import {reactive, computed, watch} from 'vue'
 import TextField from './ui/TextField.vue'
 import Button from './ui/Button.vue'
 import type {ConnectionDraft} from '../composables/useConnections'
-import type {store} from '../../wailsjs/go/models'
+import type * as store from '../../bindings/sshpfm/store/models'
 
 /**
  * Ports are nullable while editing. Seeding them with 0 showed the user a
@@ -95,14 +95,13 @@ const passwordPlaceholder = computed(() =>
 )
 
 /**
- * The backend reads three cases from the *string it receives: omitted
- * leaves the stored password alone, an empty string removes it, and
- * anything else replaces it. `undefined` is dropped by the bridge's
- * JSON encoding, which is what produces the nil pointer.
+ * The backend reads three cases from the *string it receives: null leaves
+ * the stored password alone, an empty string removes it, and anything else
+ * replaces it. JSON null decodes to the nil pointer.
  */
-function passwordValue(): string | undefined {
+function passwordValue(): string | null {
   if (form.clearPassword) return ''
-  return form.password === '' ? undefined : form.password
+  return form.password === '' ? null : form.password
 }
 
 function handleSubmit() {

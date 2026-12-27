@@ -13,7 +13,7 @@ import Button from './ui/Button.vue'
 import StatusDot from './ui/StatusDot.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import {useTunnels} from '../composables/useTunnels'
-import type {store} from '../../wailsjs/go/models'
+import type * as store from '../../bindings/sshpfm/store/models'
 
 const props = defineProps<{
   connections: store.Connection[]

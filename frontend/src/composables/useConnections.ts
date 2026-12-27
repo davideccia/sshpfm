@@ -1,6 +1,6 @@
 import {reactive, toRefs} from 'vue'
-import {CreateConnection, ListConnections, UpdateConnection, DeleteConnection} from '../../wailsjs/go/main/App'
-import type {store} from '../../wailsjs/go/models'
+import {CreateConnection, ListConnections, UpdateConnection, DeleteConnection} from '../../bindings/sshpfm/app'
+import type * as store from '../../bindings/sshpfm/store/models'
 
 /**
  * What the form produces. `id` is assigned by the backend, and
@@ -18,7 +18,7 @@ const state = reactive({
 async function refresh() {
   state.isLoading = true
   try {
-    state.connections = await ListConnections()
+    state.connections = (await ListConnections()) ?? []
     state.error = ''
   } catch (e) {
     state.error = String(e)

@@ -8,7 +8,7 @@ import {
   PhCheckCircle as CheckCircle,
 } from '@phosphor-icons/vue'
 import Button from './ui/Button.vue'
-import {ExportDatabase, ImportDatabase} from '../../wailsjs/go/main/App'
+import {ExportDatabase, ImportDatabase} from '../../bindings/sshpfm/app'
 
 const emit = defineEmits<{
   imported: []

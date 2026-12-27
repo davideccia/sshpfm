@@ -17,7 +17,7 @@ import Button from './ui/Button.vue'
 import StatusDot from './ui/StatusDot.vue'
 import {useTunnels} from '../composables/useTunnels'
 import type {ConnectionDraft} from '../composables/useConnections'
-import type {store} from '../../wailsjs/go/models'
+import type * as store from '../../bindings/sshpfm/store/models'
 
 type Mode = 'view' | 'create' | 'edit'
 
