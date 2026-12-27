@@ -45,7 +45,7 @@ The macOS bundle is ad-hoc signed, not notarized: it runs locally with a stable 
 
 Go side:
 
-- `store/` — SQLite (`modernc.org/sqlite`, pure Go, no cgo) persistence of `Connection` profiles at `<user config dir>/sshpfm/sshpfm.db`. Schema changes go through the `migrations` ladder tracked by `PRAGMA user_version`: append a step, never edit one that has shipped
+- `store/` — SQLite (`modernc.org/sqlite`, pure Go, no cgo) persistence of `Connection` profiles at `<user config dir>/sshpfm/sshpfm.db` in release builds (`-tags production`, `datadir_production.go`) and at `.data/sshpfm.db` in the repository (gitignored, `datadir_dev.go`) in every other build, so `make dev` never touches the installed app's data. Schema changes go through the `migrations` ladder tracked by `PRAGMA user_version`: append a step, never edit one that has shipped
 - `internal/sshauth/` — agent discovery (`FindAgent` checks `SSHPFM_AGENT_SOCK`, then the 1Password socket, and `SSH_AUTH_SOCK` last, because on macOS it points at the launchd agent even when 1Password is installed) and `known_hosts` handling, including the typed `UnknownHostKeyError`/`ChangedHostKeyError` that drive the trust-on-first-use dialog
 - `internal/vault/` — Argon2id key derivation and AES-256-GCM sealing, with no knowledge of connections or SQL
 - `internal/tunnel/` — `Manager` owns one `tunnel` per connection id: dial, listen locally, pipe streams, keepalive, and push `Status` changes out through the callback `app.go` wires to the `tunnel:status` Wails event. `authMethods` offers the agent key first and the profile's stored password second (as both `password` and `keyboard-interactive`, since PAM servers advertise only the latter); a missing agent is fatal only when there is no password to fall back on
