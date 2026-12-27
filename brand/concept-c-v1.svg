@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>sshpfm concept C — slash forward</title>
+  <g fill="none" stroke="#000" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M76 180 L180 76"/>
+    <path d="M128 76 H180 V128"/>
+  </g>
+  <circle cx="76" cy="180" r="27" fill="#000"/>
+</svg>

@@ -10,7 +10,7 @@ const state = reactive({
 /**
  * Exported on its own so useConnections can call it after every
  * connection refresh: saving a connection can create Tags, and the
- * filter and the form both need to see them.
+ * board's groups and the form both need to see them.
  */
 export async function refreshTags() {
   try {
@@ -27,7 +27,7 @@ export function useTags() {
     refresh: refreshTags,
     // The mutations hand their errors straight to the caller, which shows
     // them beside the form. state.error is kept for refreshTags alone, so
-    // the sidebar banner does not repeat a message TagsView already shows.
+    // the board's banner does not repeat a message the Tag editor already shows.
     // None of them refreshes connections itself, which would make the two
     // composables import each other: callers follow up with
     // useConnections().refresh(), which reloads the Tags too.

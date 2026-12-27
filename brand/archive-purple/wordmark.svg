@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 256" width="500" height="256" role="img" aria-labelledby="t">
+  <title id="t">sshpfm wordmark</title>
+  <g fill="none" stroke="#a855f7" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <!-- s -->
+    <path d="M49 111 A22 19 0 1 0 27 130 A22 19 0 1 1 5 149"/>
+    <!-- s -->
+    <path d="M123 111 A22 19 0 1 0 101 130 A22 19 0 1 1 79 149"/>
+    <!-- h -->
+    <path d="M161 44 V170"/>
+    <path d="M161 132 A26 28 0 0 1 201 132 V170"/>
+    <!-- p -->
+    <path d="M239 92 V214"/>
+    <circle cx="274" cy="131" r="28"/>
+    <!-- f -->
+    <path d="M366 52 A17 17 0 0 0 347 69 V170"/>
+    <path d="M328 92 H366"/>
+    <!-- m -->
+    <path d="M407 92 V170"/>
+    <path d="M407 130 A18 28 0 0 1 443 130 V170"/>
+    <path d="M443 130 A18 28 0 0 1 479 130 V170"/>
+  </g>
+</svg>

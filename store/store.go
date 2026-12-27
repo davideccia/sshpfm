@@ -174,24 +174,75 @@ func Open(path string) (*Store, error) {
 }
 
 // migrate runs every migration the database has not seen yet.
+// migrate applies the pending migrations one transaction per step, each
+// bumping user_version in the same transaction, so a crash or a failing
+// step leaves the schema at the last complete step rather than halfway
+// through one.
 func migrate(db *sql.DB) error {
+	ctx := context.Background()
+	// BEGIN IMMEDIATE has to run on the connection that later commits, so
+	// the steps share one pinned connection rather than the pool.
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("migrate schema: %w", err)
+	}
+	defer conn.Close()
+
+	for {
+		done, err := migrateStep(ctx, conn)
+		if err != nil {
+			return err
+		}
+		if done {
+			return nil
+		}
+	}
+}
+
+// migrateStep applies the next pending migration, if any, and reports
+// whether the schema was already current.
+//
+// BEGIN IMMEDIATE takes the write lock before user_version is read. A
+// second copy of the app opening the same file at the same moment waits
+// on it (busy_timeout), then reads the version the first one committed and
+// skips the step, instead of replaying it and failing on a table that now
+// exists.
+func migrateStep(ctx context.Context, conn *sql.Conn) (done bool, err error) {
+	if _, err := conn.ExecContext(ctx, `BEGIN IMMEDIATE`); err != nil {
+		return false, fmt.Errorf("migrate schema: begin: %w", err)
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			// The step's error is the one worth reporting.
+			_, _ = conn.ExecContext(ctx, `ROLLBACK`)
+		}
+	}()
+
 	var version int
-	if err := db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil {
-		return fmt.Errorf("read schema version: %w", err)
+	if err := conn.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
+		return false, fmt.Errorf("read schema version: %w", err)
 	}
 
-	for i := version; i < len(migrations); i++ {
-		if _, err := db.Exec(migrations[i]); err != nil {
-			return fmt.Errorf("migrate schema step %d: %w", i, err)
+	// A version past the end comes from a newer release: left as it is,
+	// since lowering it would make that release replay its own steps.
+	done = version >= len(migrations)
+	if !done {
+		if _, err := conn.ExecContext(ctx, migrations[version]); err != nil {
+			return false, fmt.Errorf("migrate schema step %d: %w", version, err)
+		}
+		// PRAGMA does not accept bind parameters, so the value is
+		// formatted in. It is a step index, never user input.
+		if _, err := conn.ExecContext(ctx, fmt.Sprintf(`PRAGMA user_version = %d`, version+1)); err != nil {
+			return false, fmt.Errorf("set schema version: %w", err)
 		}
 	}
 
-	// PRAGMA does not accept bind parameters, so the value is formatted
-	// in. It is the length of a package-level slice, never user input.
-	if _, err := db.Exec(fmt.Sprintf(`PRAGMA user_version = %d`, len(migrations))); err != nil {
-		return fmt.Errorf("set schema version: %w", err)
+	if _, err := conn.ExecContext(ctx, `COMMIT`); err != nil {
+		return false, fmt.Errorf("migrate schema: commit: %w", err)
 	}
-	return nil
+	committed = true
+	return done, nil
 }
 
 // Unlock installs the derived master key, enabling the password column.

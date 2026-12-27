@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>sshpfm concept C — ring tunnel threaded by a conduit</title>
+  <g fill="none" stroke="#000" stroke-width="30">
+    <path d="M182.7 98.9 A62 62 0 0 0 73.3 98.9"/>
+    <path d="M73.3 157.1 A62 62 0 0 0 182.7 157.1"/>
+    <path d="M24 128 H232"/>
+  </g>
+  <circle cx="24" cy="128" r="24" fill="#000"/>
+  <circle cx="232" cy="128" r="24" fill="#000"/>
+</svg>

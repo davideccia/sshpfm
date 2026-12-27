@@ -5,3 +5,6 @@ node_modules
 frontend/dist
 .task
 .wails
+
+# The development build's database (datadir_dev.go).
+.data

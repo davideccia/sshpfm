@@ -1,16 +1,5 @@
 @import "tailwindcss";
 
-/* Wordmark-only display face — self-hosted, so the app still renders with
- * no network. Everything else uses Lilex; Dited is reserved for the
- * "sshpfm" wordmark, which is why it lives outside the sans/mono pair. */
-@font-face {
-  font-family: "Dited";
-  src: url("./assets/fonts/Dited.otf") format("opentype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 /*
  * sshpfm is dark only: there is no light palette and no `dark:` variant in
  * the codebase. Every token below is authored for a near-black neutral
@@ -36,14 +25,18 @@
   --color-ink-faint: #737373; /* neutral-500 */
 
   /*
-   * Purple is the only accent. `accent` is the brand hue and is never put
-   * behind text: white on it is 3.96:1, under the 4.5:1 floor. Filled
-   * buttons use `accent-strong` (5.4:1 against white) and purple text uses
-   * `accent-ink` (6.4:1 against the canvas).
+   * Lime is the only accent: the brand hue of the "Condotto S" mark
+   * (brand/GUIDELINES.md). It is light, so the contrast runs the other way
+   * round from a dark accent: white on lime is 1.5:1 and never allowed, the
+   * canvas on it is 11.3:1. Filled buttons use `accent-strong` with
+   * `text-canvas` (8.6:1) and brighten to `accent` on hover; lime text uses
+   * `accent-ink` (11.3:1 against the canvas), the kit's approved
+   * lime-on-#1c1c20 pair. The kit's darker ink (#4d7c0f) is for light
+   * backgrounds only, which this UI does not have.
    */
-  --color-accent: #a855f7; /* purple-500 */
-  --color-accent-strong: #9333ea; /* purple-600 */
-  --color-accent-ink: #c084fc; /* purple-400 */
+  --color-accent: #a3e635; /* lime-400, brand */
+  --color-accent-strong: #84cc16; /* lime-500 */
+  --color-accent-ink: #a3e635; /* lime-400 */
 
   /* Same split as the accent: bright for text, saturated for fills. */
   --color-danger: #f87171; /* red-400 */
@@ -73,14 +66,12 @@
   --shadow-neu-in-sm: inset 2px 2px 4px var(--color-neu-shadow-dark), inset -2px -2px 4px var(--color-neu-shadow-light);
 
   /*
-   * Panel groove, for separating a same-colour region (the sidebar) from
-   * its neighbours without a hard border line. Fades in from three edges
-   * (top, bottom, right) rather than surrounding the whole element — the
-   * left edge is the window boundary and needs no separation.
+   * Bar groove, for separating a same-colour band (the top bar, the
+   * drawer's header) from the content below it without a hard border
+   * line. Only the bottom edge: the band's other sides are window or panel
+   * boundaries.
    */
-  --shadow-neu-panel-edge: inset 0 10px 14px -12px var(--color-neu-edge-light),
-    inset 0 -10px 14px -12px var(--color-neu-edge-light),
-    inset -10px 0 14px -12px var(--color-neu-edge-light);
+  --shadow-neu-bar-edge: inset 0 -10px 14px -12px var(--color-neu-edge-light);
 
   /* Tunnel state indicators. Semantic, so exempt from the one-accent rule. */
   --color-state-stopped: #737373; /* neutral-500 */
@@ -92,11 +83,10 @@
   --color-scrim: rgb(0 0 0 / 0.6);
 
   /* Lilex is a monospace face; it covers both roles, so all UI text is
-   * set in one family. Dited, below, is for the wordmark alone. */
+   * set in one family. The "sshpfm" wordmark is not type: it is drawn as
+   * SVG paths in BrandLogo.vue, so there is no display face. */
   --font-sans: "Lilex Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-mono: "Lilex Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
-  /* Wordmark only — see the @font-face above. */
-  --font-display: "Dited", "Lilex Variable", ui-monospace, monospace;
 
   /*
    * The only looping animation in the app. It earns its place: a tunnel

@@ -1,10 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080" role="img" aria-labelledby="t">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1080" height="1080" role="img" aria-labelledby="t">
   <title id="t">sshpfm</title>
-  <rect width="1080" height="1080" fill="#1c1c20"/>
-  <g fill="none" stroke="#a855f7" transform="translate(0 28)">
-    <!-- tunnel -->
-    <path d="M310 810V480a230 230 0 0 1 460 0V810" stroke-width="72"/>
-    <!-- prompt travelling through it -->
-    <path d="M465 470L605 610L465 750" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Full-bleed tile: tools/appicon masks it to Apple's rounded square, so
+       no corner radius here. Symbol inset matches dist/symbol/final-symbol-app-icon.svg. -->
+  <rect width="256" height="256" fill="#1c1c20"/>
+  <g transform="translate(34.82 34.82) scale(0.728)" fill="#a3e635">
+    <path d="M180 84 A52 44 0 1 0 128 128 A52 44 0 1 1 76 172" fill="none" stroke="#a3e635" stroke-width="30" stroke-linecap="round"/>
+    <circle cx="213" cy="51" r="24"/>
+    <circle cx="43" cy="205" r="24"/>
   </g>
 </svg>

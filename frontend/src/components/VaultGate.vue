@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import {ref, computed, watch, nextTick, useTemplateRef} from 'vue'
 import {PhLock as Lock, PhWarningCircle as WarningCircle} from '@phosphor-icons/vue'
+import BrandLogo from './BrandLogo.vue'
 import TextField from './ui/TextField.vue'
 import Button from './ui/Button.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -72,13 +73,10 @@ const message = computed(() => localError.value || error.value)
 <template>
   <div class="flex min-h-0 flex-1 items-center justify-center p-8">
     <div class="flex w-[min(380px,100%)] flex-col gap-4">
-      <!-- Same card treatment as the sidebar's wordmark, so the gate reads
-           as the same brand mark rather than a different logo. -->
-      <div class="rounded-2xl bg-canvas px-4 py-3 shadow-neu-out">
-        <span
-          class="block whitespace-nowrap text-center font-display text-6xl
-                 leading-none tracking-tight text-accent-ink select-none"
-        >sshpfm</span>
+      <!-- Raised on a card so the logo reads as the brand mark on an
+           otherwise empty screen. -->
+      <div class="flex justify-center rounded-2xl bg-canvas px-4 py-4 text-accent-ink shadow-neu-out select-none">
+        <BrandLogo class="h-16"/>
       </div>
 
       <form

@@ -9,11 +9,11 @@ const props = withDefaults(defineProps<{
   type: 'button',
 })
 
-// Filled variants use the -strong step rather than the brand step: white on
-// purple-500 is 3.96:1 and misses the 4.5:1 floor, white on purple-600 is
-// 5.4:1. The brand step is then free to act as the hover.
+// Lime is a light accent, so the primary fill carries canvas-coloured text
+// (8.6:1 on lime-500), never white (1.5:1). It rests on the -strong step and
+// brightens to the brand step on hover. Danger is a dark fill, so white.
 const variants: Record<NonNullable<typeof props.variant>, string> = {
-  primary: 'bg-accent-strong text-white shadow-neu-out not-disabled:hover:bg-accent',
+  primary: 'bg-accent-strong text-canvas shadow-neu-out not-disabled:hover:bg-accent',
   secondary: 'bg-canvas text-ink shadow-neu-out not-disabled:hover:bg-hover',
   danger: 'bg-danger-strong text-white shadow-neu-out not-disabled:hover:bg-danger',
 }

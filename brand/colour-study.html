@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  body{margin:0;background:#141417;color:#e8e8ec;font:13px/1.4 ui-monospace,monospace;padding:28px;}
+  h1{font-size:18px;margin:0 0 4px;} p.sub{color:#9a9aa2;margin:0 0 20px;}
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
+  .cell{border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;gap:8px;align-items:center;}
+  .dark{background:#1c1c20;} .light{background:#f7f7f8;}
+  .name{font-size:12px;} .hex{font-size:11px;color:#9a9aa2;} .light .hex{color:#6b6b72;}
+  .cr{font-size:10px;color:#7c7c85;} .light .cr{color:#8a8a90;}
+  svg{width:96px;height:96px;}
+  h2{font-size:12px;color:#9a9aa2;margin:18px 0 8px;font-weight:normal;}
+</style></head><body>
+<h1>sshpfm — colour study</h1>
+<p class="sub">Condotto S on canvas #1c1c20 (top) and on light #f7f7f8 (bottom). cr = contrast ratio of the hue on #1c1c20.</p>
+<h2>ON DARK CANVAS</h2>
+<div class="grid" id="dark"></div>
+<h2>ON LIGHT</h2>
+<div class="grid" id="light"></div>
+<script>
+const hues=[
+ ["purple (current)","#a855f7","4.3:1"],
+ ["teal phosphor","#2dd4bf","9.1:1"],
+ ["lime terminal","#a3e635","11.3:1"],
+ ["amber warm","#f59e0b","7.9:1"],
+ ["magenta bold","#ec4899","4.8:1"],
+ ["ice mono","#e8e8ec","13.9:1"],
+];
+function sym(c){return `<svg viewBox="0 0 256 256"><path d="M180 84 A52 44 0 1 0 128 128 A52 44 0 1 1 76 172" fill="none" stroke="${c}" stroke-width="30" stroke-linecap="round"/><circle cx="213" cy="51" r="24" fill="${c}"/><circle cx="43" cy="205" r="24" fill="${c}"/></svg>`;}
+for(const [id,cls] of [["dark","dark"],["light","light"]]){
+  document.getElementById(id).innerHTML = hues.map(([n,c,cr])=>
+    `<div class="cell ${cls}">${sym(c)}<span class="name" style="color:${cls==='light'?c:'#e8e8ec'}">${n}</span><span class="hex">${c}</span><span class="cr">cr on dark ${cr}</span></div>`).join("");
+}
+</script>
+</body></html>

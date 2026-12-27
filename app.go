@@ -72,12 +72,10 @@ func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) 
 }
 
 func (a *App) init() error {
-	configDir, err := os.UserConfigDir()
+	appDir, err := dataDir()
 	if err != nil {
-		return fmt.Errorf("resolve user config dir: %w", err)
+		return err
 	}
-
-	appDir := filepath.Join(configDir, "sshpfm")
 	if err := os.MkdirAll(appDir, 0o700); err != nil {
 		return fmt.Errorf("create app config dir: %w", err)
 	}
@@ -206,7 +204,7 @@ func (a *App) ListTags() ([]store.Tag, error) {
 	return a.store.ListTags(a.ctx)
 }
 
-// CreateTag adds a Tag from the Tags view, before any Connection uses it.
+// CreateTag adds a Tag from the board's Tag editor, before any Connection uses it.
 func (a *App) CreateTag(t store.Tag) (int64, error) {
 	if err := a.unlocked(); err != nil {
 		return 0, err

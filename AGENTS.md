@@ -35,7 +35,7 @@ TypeScript is held on 6.x (`~6.0.3`): `vue-tsc` 3.4 loads `typescript/lib/tsc`, 
 
 `update:build-assets` overwrites the generated files: after running it, restore the keys added by hand to the macOS plists (`CFBundleDisplayName`, `LSApplicationCategoryType`, `NSSupportsAutomaticGraphicsSwitching`).
 
-`tools/appicon` renders the icon onto Apple's macOS grid (an 824×824 rounded square inside a 1024×1024 transparent canvas); run it through `make appicon` after changing the brand mark.
+`brand/` holds the logo kit (masters, `dist/` variants and web icons, `GUIDELINES.md`, presentation and archives); nothing in the build reads it except `make appicon`, which takes `brand/logo-icon.png` (rendered from `brand/logo-icon.svg`). `tools/appicon` renders the icon onto Apple's macOS grid (an 824×824 rounded square inside a 1024×1024 transparent canvas); run it through `make appicon` after changing the brand mark.
 
 The macOS bundle is ad-hoc signed, not notarized: it runs locally with a stable identity, but a copy moved to another Mac needs right-click → Open or a Developer ID signature.
 
@@ -45,7 +45,7 @@ The macOS bundle is ad-hoc signed, not notarized: it runs locally with a stable 
 
 Go side:
 
-- `store/` — SQLite (`modernc.org/sqlite`, pure Go, no cgo) persistence of `Connection` profiles at `<user config dir>/sshpfm/sshpfm.db`. Schema changes go through the `migrations` ladder tracked by `PRAGMA user_version`: append a step, never edit one that has shipped
+- `store/` — SQLite (`modernc.org/sqlite`, pure Go, no cgo) persistence of `Connection` profiles at `<user config dir>/sshpfm/sshpfm.db` in release builds (`-tags production`, `datadir_production.go`) and at `.data/sshpfm.db` in the repository (gitignored, `datadir_dev.go`) in every other build, so `make dev` never touches the installed app's data. Schema changes go through the `migrations` ladder tracked by `PRAGMA user_version`: append a step, never edit one that has shipped
 - `internal/sshauth/` — agent discovery (`FindAgent` checks `SSHPFM_AGENT_SOCK`, then the 1Password socket, and `SSH_AUTH_SOCK` last, because on macOS it points at the launchd agent even when 1Password is installed) and `known_hosts` handling, including the typed `UnknownHostKeyError`/`ChangedHostKeyError` that drive the trust-on-first-use dialog
 - `internal/vault/` — Argon2id key derivation and AES-256-GCM sealing, with no knowledge of connections or SQL
 - `internal/tunnel/` — `Manager` owns one `tunnel` per connection id: dial, listen locally, pipe streams, keepalive, and push `Status` changes out through the callback `app.go` wires to the `tunnel:status` Wails event. `authMethods` offers the agent key first and the profile's stored password second (as both `password` and `keyboard-interactive`, since PAM servers advertise only the latter); a missing agent is fatal only when there is no password to fall back on
@@ -55,8 +55,8 @@ Go side:
 A Tag (`id`, `label`, `color`) is attached to Connections many-to-many through `connection_tags`; both foreign keys cascade, so deleting a Tag only unlinks it and deleting a Connection never deletes a Tag. Labels are unique case-insensitively (`COLLATE NOCASE`, at most 24 characters), colours are free `#rrggbb`. The domain vocabulary lives in `CONTEXT.md`.
 
 - **A Connection's Tags are always replaced, never merged.** `Tags` is read-only; on Create/Update the store sets the full set from `TagIDs` plus `NewTags`, in the same transaction as the profile. `NewTags` are matched by label and created only if missing, which is what lets the form hold a typed Tag until Save, so cancelling leaves nothing behind. Import uses the same path to match exported Tags by label.
-- **Assigning Tags is a Connection edit**, so it is refused while the tunnel is up. Adding, renaming, recolouring and deleting a Tag (`CreateTag`/`UpdateTag`/`DeleteTag`, from the Tags view, `TagsView`) are not, since no tunnel depends on them.
-- The sidebar's Tag filter is AND, in memory only, and selection for bulk delete is limited to visible rows.
+- **Assigning Tags is a Connection edit**, so it is refused while the tunnel is up. Adding, renaming, recolouring and deleting a Tag (`CreateTag`/`UpdateTag`/`DeleteTag`, from the board's `TagEditor` and group headers) are not, since no tunnel depends on them.
+- **The board groups Connections by their exact Tag set** (`lib/groups.ts`), so each Connection appears once: single-Tag groups in label order, then combinations by size and label, then "Untagged" (only when non-empty). Every Tag always has its single group, even empty, because its header is the only place the Tag is renamed, recoloured or deleted; combination headers show chips only. Each group ends with a "New connection" card that opens the form with that group's Tags prefilled. The search (label, host, username, Tag label) is in memory and hides groups left with no match.
 
 ### Password storage
 
@@ -70,27 +70,27 @@ Three rules hold this together:
 
 `app.go` records a startup failure in `initErr` instead of returning it from `ServiceStartup` (which would abort `Run` before the window opens), so the window still opens and every binding fails with a readable message (`ready()`). Bindings that touch connection data use `unlocked()`, which adds the vault check on top. It also refuses edits to a connection whose tunnel is up, and refuses to open a browser at a tunnel that is down.
 
-Frontend (`frontend/src`): `App.vue` holds the sidebar/detail layout and view mode, and renders `VaultGate` instead of them until `useVault` reports `unlocked`. `composables/` wrap the generated bindings (`useConnections`, `useTags`, `useTunnels` and `useTunnelLogs` — which subscribe to `tunnel:status` and `tunnel:log` through `Events.On` from `@wailsio/runtime`, whose callback receives the event and reads the payload from `.data` — and `useVault`), `components/ui/` holds the primitives. No direct filesystem/network/SSH access from the frontend.
+Frontend (`frontend/src`): `App.vue` renders `VaultGate` until `useVault` reports `unlocked`, then `ConnectionBoard` (top bar with search, a `TagGroup` per group, a `ConnectionCard` per Connection with its start/stop, browser, log and host-key prompt) and, when open, the right-hand `Drawer` holding either `ConnectionPanel` (create, edit, delete) or `SettingsPanel`. App owns what the drawer shows; overlays share keyboard handling through `useModalFocus`, whose stack lets a `Dialog` (z-50) open over the `Drawer` (z-40) without one Escape closing both. `composables/` wrap the generated bindings (`useConnections`, `useTags`, `useTunnels` and `useTunnelLogs` — which subscribe to `tunnel:status` and `tunnel:log` through `Events.On` from `@wailsio/runtime`, whose callback receives the event and reads the payload from `.data` — and `useVault`), `components/ui/` holds the primitives. No direct filesystem/network/SSH access from the frontend.
 
 ### Styling
 
 Tailwind CSS v4 (via `@tailwindcss/vite`), utility classes in the template. Do not add component `<style>` blocks, CSS modules, or a UI library — there are none in the codebase, and a second styling system would fork the palette.
 
-The design tokens live in one `@theme` block in `frontend/src/style.css` and generate the utilities the components use: the `bg-canvas`/`bg-hover` surfaces, text (`text-ink`, `text-ink-muted`, `text-ink-faint`), the purple accent, `danger`, and the per-state tunnel colours. Reach for a token before a raw Tailwind palette class (`bg-neutral-900`) or an arbitrary value — the exceptions are one-off geometry like `w-[300px]`.
+The design tokens live in one `@theme` block in `frontend/src/style.css` and generate the utilities the components use: the `bg-canvas`/`bg-hover` surfaces, text (`text-ink`, `text-ink-muted`, `text-ink-faint`), the lime accent, `danger`, and the per-state tunnel colours. Reach for a token before a raw Tailwind palette class (`bg-neutral-900`) or an arbitrary value — the exceptions are one-off geometry like `w-[300px]`.
 
 **The UI is neumorphic (dark neumorphism).** Elevation comes entirely from a dual box-shadow — a dark shadow and a light highlight, faking a light source — on an element filled with the _same_ background as its parent, not from the old border+lighter-surface-swap approach. That is why `border-line`/`border-line-strong`/`bg-surface`/`bg-raised` no longer exist as tokens: a bordered, differently-shaded panel reads as flat, not embossed. Live shadow tokens, all in `style.css`:
 
 - `shadow-neu-out` / `shadow-neu-out-sm` — convex, resting state (buttons, dialogs, cards).
-- `shadow-neu-in` / `shadow-neu-in-sm` — concave, for recessed elements (inputs, pressed buttons, the selected sidebar row, inline data chips).
-- `shadow-neu-panel-edge` — a one-sided groove (top/bottom/right) that separates a same-colour region, such as the sidebar, from its neighbours without a hard line.
+- `shadow-neu-in` / `shadow-neu-in-sm` — concave, for recessed elements (inputs, pressed buttons, the "New connection" card, inline data chips).
+- `shadow-neu-bar-edge` — a bottom-only groove that separates a same-colour band (the top bar, the drawer header) from the content below without a hard line.
 
 `--color-canvas` sits at `#1c1c20` rather than near-black on purpose: both the black shadow and the white highlight need visible headroom to blend into, which a background already close to pure black does not give them. A border survives only as a semantic signal, never a structural one — e.g. `border-danger` on a validation or alert message.
 
 Four rules the tokens encode, all load-bearing:
 
 - **Dark only.** `style.css` declares `color-scheme: dark` unconditionally, there is no light palette and no `dark:` variant anywhere. That is also why `main.go` pins the native chrome to dark (`NSAppearanceNameDarkAqua`, `application.Dark`) and sets the window background to `--color-canvas`, and why the neumorphic shadow pair uses tinted-black/tinted-white rather than the light-grey base a typical neumorphism reference palette assumes.
-- **Accent contrast.** `accent` is the brand hue and never sits behind text (3.96:1). Filled buttons use `accent-strong`, purple text uses `accent-ink`. `danger` splits the same way.
-- **One accent.** Purple only, except the semantic `state-*` colours for tunnel status and user-chosen Tag colours, which appear only as a swatch dot (`TagChip`), never behind text. The suggested Tag swatches are data in `src/lib/tags.ts`, not tokens.
+- **Accent contrast.** `accent` is the lime brand hue (`#a3e635`). Lime is a light accent, so text on a lime fill is `text-canvas`, never white (1.5:1): filled buttons rest on `accent-strong` with `text-canvas` and brighten to `accent` on hover, lime text uses `accent-ink`. `danger` is a dark fill and keeps white text.
+- **One accent.** Lime only, except the semantic `state-*` colours for tunnel status and user-chosen Tag colours, which appear only as a swatch dot (`TagChip`), never behind text. The suggested Tag swatches are data in `src/lib/tags.ts`, not tokens.
 - **Shape consistency.** Panels/dialogs use `rounded-2xl`, buttons/inputs use `rounded-xl`, inline data chips use `rounded-lg` — pick the radius by element category, not per component.
 
-Icons come from `@phosphor-icons/vue`. The font is Lilex (a monospace face, used for both `--font-sans` and `--font-mono`, so all UI text is one family), self-hosted through `@fontsource-variable/lilex`. The one exception is Dited (`--font-display`), reserved for the "sshpfm" wordmark and self-hosted from `src/assets/fonts/`. The app must render with no network.
+Icons come from `@phosphor-icons/vue`. The font is Lilex (a monospace face, used for both `--font-sans` and `--font-mono`, so all UI text is one family), self-hosted through `@fontsource-variable/lilex`. There is no display face: the logo (symbol and monoline wordmark) is inline SVG in `currentColor` in `components/BrandLogo.vue`, copied from the masters in `brand/` — never retype the wordmark in a font. The app must render with no network.

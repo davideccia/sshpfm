@@ -34,7 +34,7 @@ export function CreateConnection(c: store$0.Connection): $CancellablePromise<num
 }
 
 /**
- * CreateTag adds a Tag from the Tags view, before any Connection uses it.
+ * CreateTag adds a Tag from the board's Tag editor, before any Connection uses it.
  */
 export function CreateTag(t: store$0.Tag): $CancellablePromise<number> {
     return $Call.ByID(3527446643, t);
