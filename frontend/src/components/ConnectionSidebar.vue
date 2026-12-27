@@ -15,7 +15,7 @@ import StatusDot from './ui/StatusDot.vue'
 import TagChip from './ui/TagChip.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import {useTunnels} from '../composables/useTunnels'
-import type {store} from '../../wailsjs/go/models'
+import type * as store from '../../bindings/sshpfm/store/models'
 
 const props = defineProps<{
   connections: store.Connection[]
@@ -67,7 +67,7 @@ watch(() => props.tags, (tags) => {
 const visibleConnections = computed(() => {
   if (activeTagIds.value.size === 0) return props.connections
   return props.connections.filter(c =>
-    [...activeTagIds.value].every(id => c.tags.some(t => t.id === id))
+    [...activeTagIds.value].every(id => c.tags?.some(t => t.id === id))
   )
 })
 
@@ -339,7 +339,7 @@ function confirmBulkDelete() {
           <span class="mt-0.5 block truncate font-mono text-xs text-ink-muted">
             {{ c.username }}@{{ c.host }}:{{ c.sshPort }}
           </span>
-          <span v-if="c.tags.length" class="mt-1.5 flex min-w-0 items-center gap-1">
+          <span v-if="c.tags?.length" class="mt-1.5 flex min-w-0 items-center gap-1">
             <TagChip
               v-for="tag in c.tags.slice(0, ROW_TAGS)"
               :key="tag.id"

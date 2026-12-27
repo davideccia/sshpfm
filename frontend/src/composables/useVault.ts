@@ -4,7 +4,7 @@ import {
   CreateVault,
   UnlockVault,
   ResetVault,
-} from '../../wailsjs/go/main/App'
+} from '../../bindings/sshpfm/app'
 
 /**
  * `unset` is a first run with no master password yet, `locked` a vault

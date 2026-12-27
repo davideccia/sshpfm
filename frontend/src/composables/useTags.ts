@@ -1,6 +1,6 @@
 import {reactive, toRefs} from 'vue'
-import {ListTags, CreateTag, UpdateTag, DeleteTag} from '../../wailsjs/go/main/App'
-import type {store} from '../../wailsjs/go/models'
+import {ListTags, CreateTag, UpdateTag, DeleteTag} from '../../bindings/sshpfm/app'
+import type * as store from '../../bindings/sshpfm/store/models'
 
 const state = reactive({
   tags: [] as store.Tag[],
@@ -14,7 +14,7 @@ const state = reactive({
  */
 export async function refreshTags() {
   try {
-    state.tags = await ListTags()
+    state.tags = (await ListTags()) ?? []
     state.error = ''
   } catch (e) {
     state.error = String(e)

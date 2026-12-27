@@ -1,15 +1,17 @@
 {
 	"fixed": {
-		"file_version": "{{.Info.ProductVersion}}"
+		"file_version": "2026.10.23",
+		"product_version": "2026.10.23"
 	},
 	"info": {
-		"0000": {
-			"ProductVersion": "{{.Info.ProductVersion}}",
-			"CompanyName": "{{.Info.CompanyName}}",
-			"FileDescription": "{{.Info.ProductName}}",
-			"LegalCopyright": "{{.Info.Copyright}}",
-			"ProductName": "{{.Info.ProductName}}",
-			"Comments": "{{.Info.Comments}}"
+		"0409": {
+			"FileVersion": "2026.10.23",
+			"ProductVersion": "2026.10.23",
+			"CompanyName": "davideccia",
+			"FileDescription": "SSH port-forwarding manager",
+			"LegalCopyright": "Copyright © 2026 davideccia",
+			"ProductName": "sshpfm",
+			"Comments": "SSH port-forwarding manager"
 		}
 	}
 }

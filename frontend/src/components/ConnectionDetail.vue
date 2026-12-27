@@ -18,7 +18,7 @@ import StatusDot from './ui/StatusDot.vue'
 import TagChip from './ui/TagChip.vue'
 import {useTunnels} from '../composables/useTunnels'
 import type {ConnectionDraft} from '../composables/useConnections'
-import {store} from '../../wailsjs/go/models'
+import type * as store from '../../bindings/sshpfm/store/models'
 
 type Mode = 'view' | 'create' | 'edit'
 
@@ -74,12 +74,12 @@ function handleUpdate(value: ConnectionDraft) {
   // hasPassword is read-only on the backend; sending the current value
   // back keeps the payload a complete Connection without claiming
   // anything the store will act on.
-  emit('update', store.Connection.createFrom({
+  emit('update', {
     id: props.selected.id,
     hasPassword: props.selected.hasPassword,
     tags: props.selected.tags,
     ...value,
-  }))
+  })
 }
 
 function confirmDelete() {
@@ -159,7 +159,7 @@ function dismissHostKey() {
         </div>
       </div>
 
-      <ul v-if="selected.tags.length" class="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Tags">
+      <ul v-if="selected.tags?.length" class="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Tags">
         <li v-for="tag in selected.tags" :key="tag.id" class="min-w-0">
           <TagChip :label="tag.label" :color="tag.color"/>
         </li>

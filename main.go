@@ -4,88 +4,97 @@ import (
 	"embed"
 	"log"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/options/linux"
-	"github.com/wailsapp/wails/v2/pkg/options/mac"
-	"github.com/wailsapp/wails/v2/pkg/options/windows"
+	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"sshpfm/internal/tunnel"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
-// icon is used for the macOS About panel and as the Linux window icon; on
-// macOS and Windows the bundle icon itself comes from build/appicon.png.
+// icon is used for the About panel and as the Linux window icon; the bundle
+// icons themselves are generated from build/appicon.png by the build tasks.
 //
 //go:embed build/appicon.png
 var icon []byte
 
 // appID namespaces the single-instance lock. It matches CFBundleIdentifier
-// in build/darwin/Info.plist.
+// in build/darwin/Info.plist and productIdentifier in build/config.yml.
 const appID = "com.davideccia.sshpfm"
 
-func main() {
-	// Create an instance of the app structure
-	app := NewApp()
+// canvas matches --color-canvas in frontend/src/style.css, so the native
+// window does not flash a different shade before the webview paints.
+var canvas = application.NewRGB(0x1c, 0x1c, 0x20)
 
-	// Create application with options
-	err := wails.Run(&options.App{
+func init() {
+	// Registered so the binding generator emits typed payloads for these
+	// events, and the frontend's Events.On callbacks are checked against them.
+	application.RegisterEvent[tunnel.Status](statusEvent)
+	application.RegisterEvent[TunnelLogEvent](logEvent)
+}
+
+func main() {
+	svc := NewApp()
+
+	app := application.New(application.Options{
+		Name: "sshpfm",
+		// Shown as the body of the About panel.
+		Description: "SSH port-forwarding manager\n\nCopyright © 2026 davideccia",
+		Icon:        icon,
+		Services: []application.Service{
+			application.NewService(svc),
+		},
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(assets),
+		},
+		// A second instance would open the same SQLite file and race for the
+		// same local ports, so it hands over to the running window instead.
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID:               appID,
+			OnSecondInstanceLaunch: svc.onSecondInstance,
+		},
+		Mac: application.MacOptions{
+			// One window, so closing it is quitting, which also tears the
+			// tunnels down instead of leaving them running headless.
+			ApplicationShouldTerminateAfterLastWindowClosed: true,
+		},
+		Linux: application.LinuxOptions{
+			ProgramName: "sshpfm",
+		},
+	})
+	svc.app = app
+
+	svc.window = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:  "sshpfm",
 		Width:  1024,
 		Height: 768,
 		// Below this the sidebar (300px) leaves the detail pane unusable.
-		MinWidth:  820,
-		MinHeight: 560,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		// Matches --color-canvas in the frontend, so the native window does
-		// not flash a different shade before the webview paints.
-		BackgroundColour: &options.RGBA{R: 10, G: 10, B: 10, A: 1},
-		OnStartup:        app.startup,
-		OnShutdown:       app.shutdown,
-		Bind: []interface{}{
-			app,
-		},
-		// A second instance would open the same SQLite file and race for the
-		// same local ports, so it hands over to the running window instead.
-		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId:               appID,
-			OnSecondInstanceLaunch: app.onSecondInstance,
-		},
-		// The UI has no drop targets; without this a stray drag would make
-		// the webview navigate away from the app.
-		DragAndDrop: &options.DragAndDrop{
-			DisableWebViewDrop: true,
-		},
-		Mac: &mac.Options{
+		MinWidth:         820,
+		MinHeight:        560,
+		BackgroundColour: canvas,
+		URL:              "/",
+		// The UI has no drop targets; leaving file drop off keeps a stray
+		// drag from making the webview navigate away from the app.
+		EnableFileDrop: false,
+		// Pinch/ctrl-wheel zoom would break the fixed sidebar geometry.
+		ZoomControlEnabled: false,
+		Mac: application.MacWindow{
 			// The frontend declares `color-scheme: dark` unconditionally, so
 			// the native chrome is pinned to dark rather than following the
 			// system and clashing with it.
-			Appearance: mac.NSAppearanceNameDarkAqua,
-			About: &mac.AboutInfo{
-				Title:   "sshpfm",
-				Message: "SSH port-forwarding manager\n\nCopyright © 2026 davideccia",
-				Icon:    icon,
-			},
-			WebviewIsTransparent: false,
-			WindowIsTranslucent:  false,
+			Appearance: application.NSAppearanceNameDarkAqua,
 		},
-		Windows: &windows.Options{
-			Theme:            windows.Dark,
-			DisablePinchZoom: true,
+		Windows: application.WindowsWindow{
+			Theme: application.Dark,
 		},
-		Linux: &linux.Options{
-			Icon:        icon,
-			ProgramName: "sshpfm",
-			// Wails applies this default itself when Linux options are nil;
-			// keep it, as WebKitGTK acceleration is unreliable on VMs.
-			WebviewGpuPolicy: linux.WebviewGpuPolicyNever,
+		Linux: application.LinuxWindow{
+			Icon: icon,
+			// WebKitGTK acceleration is unreliable on VMs.
+			WebviewGpuPolicy: application.WebviewGpuPolicyNever,
 		},
 	})
 
-	if err != nil {
+	if err := app.Run(); err != nil {
 		log.Fatalf("sshpfm: %v", err)
 	}
 }

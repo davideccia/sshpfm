@@ -1,34 +1,58 @@
 name: Release on commit
 
 # Un push su main il cui head commit è "chore(release): X version" crea il
-# tag X e la release X su quel commit (stesso formato delle release manuali:
-# tag = titolo = X).
+# tag X e la release X su quel commit (tag = titolo = X), poi avvia
+# release.yml sul tag per la build. Nessun altro push avvia build.
 on:
   push:
     branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-on-commit
+  cancel-in-progress: false
 
 jobs:
   release:
     if: startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write # tag + release
       actions: write # avvio di release.yml
     env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       # Il messaggio è input dell'autore del commit: passa da env, mai
       # interpolato direttamente nello script.
       COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
       COMMIT_SHA: ${{ github.event.head_commit.id }}
     steps:
+      # Serve solo build/config.yml, per controllare la versione.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.head_commit.id }}
+          persist-credentials: false
+          sparse-checkout: build/config.yml
+          sparse-checkout-cone-mode: false
+
+      # VERSION è limitato a [0-9A-Za-z._-], quindi è sicuro scriverlo in
+      # GITHUB_ENV e usarlo come tag.
       - name: Resolve version
         run: |
           SUBJECT=$(printf '%s\n' "$COMMIT_MESSAGE" | head -n1)
           VERSION=$(printf '%s\n' "$SUBJECT" | sed -nE 's/^chore\(release\): ([0-9A-Za-z._-]+) version$/\1/p')
           if [ -z "$VERSION" ]; then
-            echo "::notice::'$SUBJECT' non è nel formato 'chore(release): X version', nessuna release."
+            echo "::notice::Il subject non è nel formato 'chore(release): X version', nessuna release."
             exit 0
+          fi
+          # La versione nei binari (Info.plist, info.json, nome del .dmg)
+          # viene da build/config.yml: deve coincidere con il tag.
+          CONFIG_VERSION=$(sed -n 's/^ *version: "\([^"]*\)".*/\1/p' build/config.yml | head -1)
+          if [ "$CONFIG_VERSION" != "$VERSION" ]; then
+            echo "::error::build/config.yml ha version \"$CONFIG_VERSION\", il commit dice $VERSION. Aggiorna info.version e rilancia."
+            exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
@@ -37,7 +61,7 @@ jobs:
         run: |
           if gh release view "$VERSION" > /dev/null 2>&1; then
             echo "::warning::La release $VERSION esiste già, salto."
-            echo "SKIP_PUBLISH=1" >> "$GITHUB_ENV"
+            echo "SKIP_BUILD=1" >> "$GITHUB_ENV"
             exit 0
           fi
           gh release create "$VERSION" \
@@ -51,5 +75,5 @@ jobs:
       # non partirebbe da solo. workflow_dispatch invece è ammesso: lo si
       # avvia sul tag, così le build allegano i file alla release X.
       - name: Trigger build
-        if: env.VERSION != '' && env.SKIP_PUBLISH != '1'
+        if: env.VERSION != '' && env.SKIP_BUILD != '1'
         run: gh workflow run release.yml --ref "$VERSION"

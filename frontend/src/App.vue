@@ -10,8 +10,8 @@ import {useConnections, type ConnectionDraft} from './composables/useConnections
 import {useTunnels} from './composables/useTunnels'
 import {useVault} from './composables/useVault'
 import {useTags} from './composables/useTags'
-import {StartupError} from '../wailsjs/go/main/App'
-import type {store} from '../wailsjs/go/models'
+import {StartupError} from '../bindings/sshpfm/app'
+import type * as store from '../bindings/sshpfm/store/models'
 
 const {connections, isLoading, error, refresh, create, update, remove} = useConnections()
 const {init: initTunnels, error: tunnelError} = useTunnels()

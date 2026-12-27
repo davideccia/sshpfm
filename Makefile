@@ -1,10 +1,17 @@
 APP     := sshpfm
 BIN     := build/bin
 APP_DIR := $(BIN)/$(APP).app
-VERSION := $(shell sed -n 's/.*"productVersion": "\(.*\)".*/\1/p' wails.json)
+VERSION := $(shell sed -n 's/^ *version: "\([^"]*\)".*/\1/p' build/config.yml | head -1)
+WAILS   := wails3
+
+# Matches the deployment target the darwin Taskfile builds with, so plain
+# `go vet`/`go test` link without "built for newer macOS" warnings.
+export MACOSX_DEPLOYMENT_TARGET := 12.0
+export CGO_CFLAGS  := -mmacosx-version-min=12.0
+export CGO_LDFLAGS := -mmacosx-version-min=12.0
 
 .PHONY: help dev build build-mac build-mac-arm64 build-mac-amd64 \
-        build-windows build-linux dmg appicon test check clean
+        build-windows build-linux dmg appicon bindings check clean
 
 help:
 	@echo "$(APP) $(VERSION)"
@@ -12,44 +19,36 @@ help:
 	@echo "  make build          macOS universal .app, ad-hoc signed  [default]"
 	@echo "  make build-mac-arm64 / build-mac-amd64"
 	@echo "  make build-windows  windows/amd64 .exe + NSIS installer"
-	@echo "  make build-linux    linux/amd64 binary"
+	@echo "  make build-linux    linux/amd64 binary (Docker on non-Linux hosts)"
 	@echo "  make dmg            package the macOS .app as a .dmg"
 	@echo "  make appicon        regenerate build/appicon.png from brand/"
-	@echo "  make check          go vet + go test + frontend type-check"
+	@echo "  make bindings       regenerate frontend/bindings from the Go services"
+	@echo "  make check          go vet + go test + frontend type-check and build"
 	@echo "  make clean          remove build output and frontend/dist"
 
 dev:
-	wails dev
+	$(WAILS) task dev
 
 build: build-mac
 
-# Universal so the same bundle runs on Apple Silicon and Intel.
+# Universal so the same bundle runs on Apple Silicon and Intel. The darwin
+# Taskfile ad-hoc signs the bundle: not a Developer ID, so it will not pass
+# Gatekeeper on another machine, but it gives the bundle a stable identity so
+# macOS keeps its keychain and network grants across rebuilds.
 build-mac:
-	wails build -platform darwin/universal -clean
-	$(MAKE) sign-mac
+	$(WAILS) task darwin:package:universal
 
 build-mac-arm64:
-	wails build -platform darwin/arm64 -clean
-	$(MAKE) sign-mac
+	$(WAILS) task darwin:package ARCH=arm64
 
 build-mac-amd64:
-	wails build -platform darwin/amd64 -clean
-	$(MAKE) sign-mac
-
-# Ad-hoc signature. It is not a Developer ID and will not pass Gatekeeper
-# on another machine, but it gives the bundle a stable identity so macOS
-# keeps its keychain and network grants across rebuilds.
-.PHONY: sign-mac
-sign-mac:
-	@codesign --force --deep --sign - $(APP_DIR)
-	@codesign --verify --verbose=1 $(APP_DIR)
-	@echo "built $(APP_DIR)"
+	$(WAILS) task darwin:package ARCH=amd64
 
 build-windows:
-	wails build -platform windows/amd64 -clean -nsis
+	$(WAILS) task windows:package ARCH=amd64
 
 build-linux:
-	wails build -platform linux/amd64 -clean -tags webkit2_41
+	$(WAILS) task linux:build ARCH=amd64
 
 dmg: build-mac
 	@rm -f $(BIN)/$(APP)-$(VERSION).dmg
@@ -65,6 +64,9 @@ dmg: build-mac
 appicon:
 	go run ./tools/appicon brand/logo-icon.png build/appicon.png
 
+bindings:
+	$(WAILS) generate bindings -clean=true -ts -i
+
 # The frontend goes first: main.go embeds frontend/dist, which a clean
 # checkout does not have, so go vet would fail before reaching the Go code.
 check:
@@ -73,4 +75,4 @@ check:
 	go test ./...
 
 clean:
-	rm -rf $(BIN) frontend/dist
+	rm -rf $(BIN) frontend/dist .task

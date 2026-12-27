@@ -9,8 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/wailsapp/wails/v2/pkg/options"
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"sshpfm/internal/sshauth"
 	"sshpfm/internal/tunnel"
@@ -23,15 +22,28 @@ const statusEvent = "tunnel:status"
 // logEvent is the frontend event carrying tunnel activity log lines.
 const logEvent = "tunnel:log"
 
+// jsonFilter limits the export and import dialogs to JSON files.
+var jsonFilter = []application.FileFilter{
+	{DisplayName: "JSON (*.json)", Pattern: "*.json"},
+}
+
 // TunnelLogEvent is the payload emitted on logEvent.
 type TunnelLogEvent struct {
 	ID  int64          `json:"id"`
 	Log tunnel.LogLine `json:"log"`
 }
 
-// App struct
+// App is the Wails service bound to the frontend: every exported method is a
+// binding, generated into frontend/bindings/sshpfm/app.ts.
 type App struct {
-	ctx     context.Context
+	// ctx is the service context Wails hands to ServiceStartup. It lives as
+	// long as the application and is cancelled right before shutdown.
+	ctx context.Context
+	// app and window are set by main before Run, and used for events,
+	// dialogs and bringing the window back to the front.
+	app    *application.App
+	window *application.WebviewWindow
+
 	store   *store.Store
 	tunnels *tunnel.Manager
 
@@ -40,23 +52,26 @@ type App struct {
 	initErr error
 }
 
-// NewApp creates a new App application struct
+// NewApp creates the App service. main wires app and window into it before
+// the application runs.
 func NewApp() *App {
 	return &App{}
 }
 
-// startup is called when the app starts. The context is saved
-// so we can call the runtime methods
-func (a *App) startup(ctx context.Context) {
+// ServiceStartup is called by Wails when the application starts. A failure
+// is recorded rather than returned: returning it would abort Run before the
+// window opens, and the window is where the user can read what went wrong.
+func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	a.ctx = ctx
 
-	if err := a.init(ctx); err != nil {
+	if err := a.init(); err != nil {
 		a.initErr = err
 		log.Printf("sshpfm: startup failed: %v", err)
 	}
+	return nil
 }
 
-func (a *App) init(ctx context.Context) error {
+func (a *App) init() error {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return fmt.Errorf("resolve user config dir: %w", err)
@@ -79,10 +94,10 @@ func (a *App) init(ctx context.Context) error {
 	}
 	a.tunnels = tunnel.NewManager(knownHosts,
 		func(s tunnel.Status) {
-			wailsruntime.EventsEmit(ctx, statusEvent, s)
+			a.app.Event.Emit(statusEvent, s)
 		},
 		func(id int64, l tunnel.LogLine) {
-			wailsruntime.EventsEmit(ctx, logEvent, TunnelLogEvent{ID: id, Log: l})
+			a.app.Event.Emit(logEvent, TunnelLogEvent{ID: id, Log: l})
 		},
 	)
 
@@ -100,16 +115,18 @@ func (a *App) init(ctx context.Context) error {
 // onSecondInstance runs when the user launches sshpfm while it is already
 // running. The second process exits on its own; all this has to do is bring
 // the existing window back to the front.
-func (a *App) onSecondInstance(options.SecondInstanceData) {
-	if a.ctx == nil {
+func (a *App) onSecondInstance(application.SecondInstanceData) {
+	if a.window == nil {
 		return
 	}
-	wailsruntime.WindowUnminimise(a.ctx)
-	wailsruntime.Show(a.ctx)
+	a.window.UnMinimise()
+	a.window.Show()
+	a.window.Focus()
 }
 
-// shutdown closes every tunnel and the database before the app exits.
-func (a *App) shutdown(context.Context) {
+// ServiceShutdown is called by Wails when the application exits. It closes
+// every tunnel and the database.
+func (a *App) ServiceShutdown() error {
 	if a.tunnels != nil {
 		a.tunnels.StopAll()
 	}
@@ -119,9 +136,10 @@ func (a *App) shutdown(context.Context) {
 		// teardown.
 		a.store.Lock()
 		if err := a.store.Close(); err != nil {
-			log.Printf("sshpfm: close store: %v", err)
+			return fmt.Errorf("close store: %w", err)
 		}
 	}
+	return nil
 }
 
 // ready reports the startup failure, if any, so every binding fails with
@@ -285,7 +303,9 @@ func (a *App) OpenInBrowser(id int64) error {
 	// http, not https: a forward terminates at a plain local socket, and
 	// the overwhelming majority of forwarded services speak http there.
 	url := fmt.Sprintf("http://localhost:%d", c.LocalPort)
-	wailsruntime.BrowserOpenURL(a.ctx, url)
+	if err := a.app.Browser.OpenURL(url); err != nil {
+		return fmt.Errorf("open in browser: %w", err)
+	}
 	return nil
 }
 
@@ -297,13 +317,12 @@ func (a *App) ExportDatabase() error {
 		return err
 	}
 
-	path, err := wailsruntime.SaveFileDialog(a.ctx, wailsruntime.SaveDialogOptions{
-		Title:           "Export sshpfm connections",
-		DefaultFilename: "sshpfm-export.json",
-		Filters: []wailsruntime.FileFilter{
-			{DisplayName: "JSON (*.json)", Pattern: "*.json"},
-		},
-	})
+	path, err := a.app.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title:    "Export sshpfm connections",
+		Filename: "sshpfm-export.json",
+		Filters:  jsonFilter,
+		Window:   a.window,
+	}).PromptForSingleSelection()
 	if err != nil {
 		return fmt.Errorf("export database: %w", err)
 	}
@@ -333,12 +352,12 @@ func (a *App) ImportDatabase() error {
 		return err
 	}
 
-	path, err := wailsruntime.OpenFileDialog(a.ctx, wailsruntime.OpenDialogOptions{
-		Title: "Import sshpfm connections",
-		Filters: []wailsruntime.FileFilter{
-			{DisplayName: "JSON (*.json)", Pattern: "*.json"},
-		},
-	})
+	path, err := a.app.Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
+		Title:          "Import sshpfm connections",
+		CanChooseFiles: true,
+		Filters:        jsonFilter,
+		Window:         a.window,
+	}).PromptForSingleSelection()
 	if err != nil {
 		return fmt.Errorf("import database: %w", err)
 	}

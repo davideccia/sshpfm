@@ -3,7 +3,7 @@ import {computed, nextTick, ref, useId, watch} from 'vue'
 import {PhPlus as Plus} from '@phosphor-icons/vue'
 import TagChip from './ui/TagChip.vue'
 import {MAX_TAG_LABEL, nextSwatch, sameLabel, type TagRef} from '../lib/tags'
-import type {store} from '../../wailsjs/go/models'
+import type * as store from '../../bindings/sshpfm/store/models'
 
 /**
  * Picks the Tags of a connection. Existing Tags come from `available`; a

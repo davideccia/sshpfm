@@ -12,7 +12,7 @@ import Button from './ui/Button.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import {useTags} from '../composables/useTags'
 import {MAX_TAG_LABEL, TAG_SWATCHES, nextSwatch, sameLabel} from '../lib/tags'
-import {store} from '../../wailsjs/go/models'
+import type * as store from '../../bindings/sshpfm/store/models'
 
 const emit = defineEmits<{
   'tags-changed': []
@@ -33,7 +33,7 @@ const deleting = ref<store.Tag | null>(null)
 
 const rows = computed<store.Tag[]>(() =>
   editing.value?.id === NEW_TAG
-    ? [store.Tag.createFrom({id: NEW_TAG, label: '', color: editing.value.color}), ...tags.value]
+    ? [{id: NEW_TAG, label: '', color: editing.value.color}, ...tags.value]
     : tags.value
 )
 
@@ -75,7 +75,7 @@ async function saveTag() {
     return
   }
   try {
-    const tag = store.Tag.createFrom({id, label, color: editing.value.color})
+    const tag: store.Tag = {id, label, color: editing.value.color}
     if (id === NEW_TAG) await createTag(tag)
     else await updateTag(tag)
     editing.value = null

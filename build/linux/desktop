@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=sshpfm
+Comment=SSH port-forwarding manager
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/sshpfm %u
+Terminal=false
+Type=Application
+Icon=sshpfm
+Categories=Utility;
+StartupWMClass=sshpfm
+
+ 

@@ -2,7 +2,7 @@
 import {PhShieldWarning as ShieldWarning} from '@phosphor-icons/vue'
 import Button from './ui/Button.vue'
 import Dialog from './ui/Dialog.vue'
-import type {tunnel} from '../../wailsjs/go/models'
+import type * as tunnel from '../../bindings/sshpfm/internal/tunnel/models'
 
 defineProps<{
   pending: tunnel.PendingHostKey
