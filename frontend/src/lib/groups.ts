@@ -15,6 +15,8 @@ export type ConnectionGroup = {
   kind: 'single' | 'combo' | 'untagged'
   tags: store.Tag[]
   connections: store.Connection[]
+  /** Connections in the group before a search narrowed `connections`; set by `filterGroups`. */
+  unfilteredCount?: number
 }
 
 /**
@@ -83,6 +85,30 @@ export function filterGroups(groups: ConnectionGroup[], query: string): Connecti
   const needle = query.trim().toLocaleLowerCase()
   if (!needle) return groups
   return groups
-    .map(g => ({...g, connections: g.connections.filter(c => matches(c, needle))}))
+    .map(g => ({...g, unfilteredCount: g.connections.length, connections: g.connections.filter(c => matches(c, needle))}))
     .filter(g => g.connections.length > 0)
+}
+
+/**
+ * The count shown in a group's header: `{n} connection(s)`, the connections
+ * shown in the group. A single-Tag group holds only the connections carrying
+ * that Tag alone, so when the Tag also sits in combinations it appends
+ * `+{k} in combinations` (k = the Tag's `connectionCount` minus the group's
+ * own connections), e.g. `0 connections +3 in combinations`; otherwise a Tag
+ * used only elsewhere would read as unused. Combination and untagged groups
+ * show the plain count.
+ *
+ * k is measured against `unfilteredCount` when a search narrowed the group
+ * (`connections` is then a subset, and subtracting it would count the hidden
+ * exact matches as combinations). A missing `connectionCount` yields no suffix.
+ */
+export function groupCountLabel(group: ConnectionGroup): string {
+  const n = group.connections.length
+  let label = `${n} ${n === 1 ? 'connection' : 'connections'}`
+  if (group.kind === 'single') {
+    const total = group.tags[0]?.connectionCount
+    const elsewhere = total === undefined ? 0 : Math.max(0, total - (group.unfilteredCount ?? n))
+    if (elsewhere > 0) label += ` +${elsewhere} in combinations`
+  }
+  return label
 }

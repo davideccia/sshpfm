@@ -11,7 +11,7 @@ import TagEditor from './TagEditor.vue'
 import IconButton from './ui/IconButton.vue'
 import TagChip from './ui/TagChip.vue'
 import {useTags} from '../composables/useTags'
-import type {ConnectionGroup} from '../lib/groups'
+import {groupCountLabel, type ConnectionGroup} from '../lib/groups'
 import type * as store from '../../bindings/sshpfm/store/models'
 
 /**
@@ -38,10 +38,7 @@ const editing = ref(false)
 const confirmingDelete = ref(false)
 const tagError = ref('')
 
-const count = computed(() => {
-  const n = props.group.connections.length
-  return `${n} connection${n === 1 ? '' : 's'}`
-})
+const count = computed(() => groupCountLabel(props.group))
 
 const empty = computed(() => props.group.connections.length === 0)
 
