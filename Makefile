@@ -6,9 +6,12 @@ WAILS   := wails3
 
 # Matches the deployment target the darwin Taskfile builds with, so plain
 # `go vet`/`go test` link without "built for newer macOS" warnings.
+# Darwin only: gcc on Linux rejects -mmacosx-version-min and cgo fails.
+ifeq ($(shell uname -s),Darwin)
 export MACOSX_DEPLOYMENT_TARGET := 12.0
 export CGO_CFLAGS  := -mmacosx-version-min=12.0
 export CGO_LDFLAGS := -mmacosx-version-min=12.0
+endif
 
 .PHONY: help dev build build-mac build-mac-arm64 build-mac-amd64 \
         build-windows build-linux dmg appicon bindings check clean
